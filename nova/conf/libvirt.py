@@ -40,6 +40,18 @@ should use for specific features such as live migration, snapshot.
 """)
 
 libvirt_general_opts = [
+    cfg.IntOpt('default_max_vcpus',
+               default=64,
+               min=1,
+               help="""
+Default maximum vCPUs pre-allocated for instance domain XML to enable live CPU hotplug.
+"""),
+    cfg.IntOpt('default_max_memory_mb',
+               default=262144,
+               min=512,
+               help="""
+Default maximum memory (in MB) pre-allocated for instance domain XML to enable live memory hotplug.
+"""),
     cfg.StrOpt('rescue_image_id',
                help="""
 The ID of the image to boot from to rescue data from a corrupted instance.

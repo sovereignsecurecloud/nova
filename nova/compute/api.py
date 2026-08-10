@@ -4458,6 +4458,22 @@ class API:
                 host=node.host, node=node.hypervisor_hostname,
                 allow_cross_cell_move=allow_cross_cell_resize)
 
+        # Live Hotplug Check for Scale-Up
+        is_scale_up = (
+            new_flavor.vcpus >= current_flavor.vcpus and
+            new_flavor.memory_mb >= current_flavor.memory_mb and
+            (new_flavor.vcpus > current_flavor.vcpus or new_flavor.memory_mb > current_flavor.memory_mb)
+        )
+        is_within_bounds = (
+            new_flavor.vcpus <= CONF.libvirt.default_max_vcpus and
+            new_flavor.memory_mb <= CONF.libvirt.default_max_memory_mb
+        )
+        if instance.vm_state == vm_states.ACTIVE and is_scale_up and is_within_bounds:
+            LOG.info("Routing scale-up resize for instance %s to live CPU/Memory hotplug.",
+                     instance.uuid, instance=instance)
+            self.compute_rpcapi.hotplug_cpu_memory(context, instance, new_flavor)
+            return
+
         # Asynchronously RPC cast to conductor so the response is not blocked
         # during scheduling. If something fails the user can find out via
         # instance actions.

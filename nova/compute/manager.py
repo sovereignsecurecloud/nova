@@ -5202,6 +5202,30 @@ class ComputeManager(manager.Manager):
             instance, clean_task_state=True
         )
 
+    @wrap_exception()
+    @reverts_task_state
+    @wrap_instance_event(prefix='compute')
+    @wrap_instance_fault
+    def hotplug_cpu_memory(self, context, instance, flavor):
+        """Hot-add vCPU and Memory to a running instance."""
+        LOG.info("Executing live CPU/Memory hotplug for instance %s to flavor %s",
+                 instance.uuid, flavor.name, instance=instance)
+        try:
+            self.driver.hotplug_cpu_memory(instance, flavor.vcpus, flavor.memory_mb)
+            instance.vcpus = flavor.vcpus
+            instance.memory_mb = flavor.memory_mb
+            instance.flavor = flavor
+            instance.task_state = None
+            instance.save()
+            LOG.info("Successfully hotplugged vCPU/Memory for instance %s",
+                     instance.uuid, instance=instance)
+        except Exception as exc:
+            LOG.exception("Failed to hotplug vCPU/Memory for instance %s",
+                          instance.uuid, instance=instance)
+            instance.task_state = None
+            instance.save()
+            raise
+
     @wrap_instance_fault
     def _rotate_backups(self, context, instance, backup_type, rotation):
         """Delete excess backups associated to an instance.

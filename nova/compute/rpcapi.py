@@ -1735,3 +1735,9 @@ class ComputeAPI(object):
                                call_monitor_timeout=CONF.rpc_response_timeout,
                                timeout=CONF.long_rpc_timeout)
         return cctxt.call(ctxt, 'cache_images', image_ids=image_ids)
+
+    def hotplug_cpu_memory(self, ctxt, instance, flavor):
+        version = self._ver(ctxt, '6.0')
+        cctxt = self.router.client(ctxt).prepare(
+            server=_compute_host(None, instance), version=version)
+        cctxt.cast(ctxt, 'hotplug_cpu_memory', instance=instance, flavor=flavor)
