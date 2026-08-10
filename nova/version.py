@@ -14,12 +14,10 @@
 
 import pbr.version
 
-NOVA_VENDOR = "OpenStack Foundation"
-NOVA_PRODUCT = "OpenStack Nova"
+NOVA_VENDOR = "TCS SovereignSecure Cloud"
+NOVA_PRODUCT = "SSC Compute"
 NOVA_PACKAGE = None  # OS distro package version suffix
-NOVA_SUPPORT = (
-    "Please report this at http://bugs.launchpad.net/nova/ "
-    "and attach the Nova API log if possible.")
+NOVA_SUPPORT = "shashank.kumar8@tcs.com"
 
 loaded = False
 version_info = pbr.version.VersionInfo('nova')
