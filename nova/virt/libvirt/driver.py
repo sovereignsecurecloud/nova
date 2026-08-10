@@ -7630,8 +7630,21 @@ class LibvirtDriver(driver.ComputeDriver):
         guest.vcpus = flavor.vcpus
 
         # Pre-allocate max bounds for live hotplug support
-        max_vcpus = max(flavor.vcpus, CONF.libvirt.default_max_vcpus)
-        max_mem_mb = max(flavor.memory_mb, CONF.libvirt.default_max_memory_mb)
+        # Priority: Flavor Extra Specs -> Image Metadata -> Config Default
+        extra_max_vcpus = (
+            flavor.extra_specs.get('hw:cpu_max_vcpus') or
+            image_meta.properties.get('hw_cpu_max_vcpus') or
+            CONF.libvirt.default_max_vcpus
+        )
+        max_vcpus = max(flavor.vcpus, int(extra_max_vcpus))
+
+        extra_max_mem = (
+            flavor.extra_specs.get('hw:memory_max_mb') or
+            image_meta.properties.get('hw_memory_max_mb') or
+            CONF.libvirt.default_max_memory_mb
+        )
+        max_mem_mb = max(flavor.memory_mb, int(extra_max_mem))
+
         guest.max_vcpus = max_vcpus
         guest.max_memory_size = max_mem_mb * units.Ki
         guest.max_memory_slots = 16
@@ -7662,6 +7675,16 @@ class LibvirtDriver(driver.ComputeDriver):
         guest.cpu = self._get_guest_cpu_config(
             flavor, image_meta, guest_numa_config.numaconfig,
             instance.numa_topology)
+
+        # Ensure CPU topology product (sockets * cores * threads) matches max_vcpus
+        if guest.max_vcpus:
+            if guest.cpu is None:
+                guest.cpu = vconfig.LibvirtConfigGuestCPU()
+            cores = guest.cpu.cores or 1
+            threads = guest.cpu.threads or 1
+            guest.cpu.sockets = guest.max_vcpus // (cores * threads)
+            guest.cpu.cores = cores
+            guest.cpu.threads = threads
 
         # Notes(yjiang5): we always sync the instance's vcpu model with
         # the corresponding config file.
