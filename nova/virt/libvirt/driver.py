@@ -2896,6 +2896,13 @@ class LibvirtDriver(driver.ComputeDriver):
                      instance.uuid, instance.memory_mb, new_memory_mb, instance=instance)
             guest.set_memory(new_memory_mb * units.Ki, persistent=True, live=True)
 
+        try:
+            updated_xml = guest.get_xml_desc()
+            LOG.info("Updated Libvirt Domain XML after hotplug for instance %s:\n%s",
+                     instance.uuid, updated_xml, instance=instance)
+        except Exception:
+            pass
+
     def _get_guest_disk_device(self, guest, disk_dev, volume_uuid=None,
                                from_persistent_config=False):
         """Attempt to find the guest disk
@@ -7677,14 +7684,16 @@ class LibvirtDriver(driver.ComputeDriver):
             instance.numa_topology)
 
         # Ensure CPU topology product (sockets * cores * threads) matches max_vcpus
-        if guest.max_vcpus:
-            if guest.cpu is None:
-                guest.cpu = vconfig.LibvirtConfigGuestCPU()
-            cores = guest.cpu.cores or 1
-            threads = guest.cpu.threads or 1
-            guest.cpu.sockets = guest.max_vcpus // (cores * threads)
-            guest.cpu.cores = cores
-            guest.cpu.threads = threads
+        # and is explicitly formatted into the XML <cpu><topology> tag.
+        if guest.cpu is None:
+            guest.cpu = vconfig.LibvirtConfigGuestCPU()
+
+        target_max_vcpus = guest.max_vcpus or flavor.vcpus
+        cores = guest.cpu.cores or 1
+        threads = guest.cpu.threads or 1
+        guest.cpu.sockets = max(1, target_max_vcpus // (cores * threads))
+        guest.cpu.cores = cores
+        guest.cpu.threads = threads
 
         # Notes(yjiang5): we always sync the instance's vcpu model with
         # the corresponding config file.
@@ -8241,8 +8250,8 @@ class LibvirtDriver(driver.ComputeDriver):
                                       old_guest)
         xml = conf.to_xml()
 
-        LOG.debug('End _get_guest_xml xml=%(xml)s',
-                  {'xml': xml}, instance=instance)
+        LOG.info('Generated Libvirt Domain XML for instance %s:\n%s',
+                 instance.uuid, xml, instance=instance)
         return xml
 
     def get_info(self, instance, use_cache=True):
