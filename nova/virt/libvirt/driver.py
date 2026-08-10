@@ -7691,9 +7691,13 @@ class LibvirtDriver(driver.ComputeDriver):
         target_max_vcpus = guest.max_vcpus or flavor.vcpus
         cores = guest.cpu.cores or 1
         threads = guest.cpu.threads or 1
-        guest.cpu.sockets = max(1, target_max_vcpus // (cores * threads))
+        cpu_product = cores * threads
+        sockets = max(1, -(-target_max_vcpus // cpu_product))
+        guest.cpu.sockets = sockets
         guest.cpu.cores = cores
         guest.cpu.threads = threads
+        # Ensure guest.max_vcpus matches sockets * cores * threads exactly
+        guest.max_vcpus = sockets * cores * threads
 
         # Notes(yjiang5): we always sync the instance's vcpu model with
         # the corresponding config file.
