@@ -357,6 +357,32 @@ class Guest(object):
         LOG.debug("attach device xml: %s", device_xml)
         self._domain.attachDeviceFlags(device_xml, flags=flags)
 
+    def set_vcpus(self, vcpus, persistent=True, live=True):
+        """Set vcpus for the guest.
+
+        :param vcpus: Number of vCPUs to allocate
+        :param persistent: Whether to update persistent domain config
+        :param live: Whether to update live running domain state
+        """
+        flags = persistent and libvirt.VIR_DOMAIN_AFFECT_CONFIG or 0
+        flags |= live and libvirt.VIR_DOMAIN_AFFECT_LIVE or 0
+
+        LOG.debug("Setting guest vcpus to %d", vcpus)
+        self._domain.setVcpusFlags(vcpus, flags=flags)
+
+    def set_memory(self, memory_kb, persistent=True, live=True):
+        """Set memory size (in KiB) for the guest.
+
+        :param memory_kb: Memory size in KiB
+        :param persistent: Whether to update persistent domain config
+        :param live: Whether to update live running domain state
+        """
+        flags = persistent and libvirt.VIR_DOMAIN_AFFECT_CONFIG or 0
+        flags |= live and libvirt.VIR_DOMAIN_AFFECT_LIVE or 0
+
+        LOG.debug("Setting guest memory to %d KiB", memory_kb)
+        self._domain.setMemoryFlags(memory_kb, flags=flags)
+
     def set_metadata(self, metadata, persistent=False, live=False):
         """Set metadata to the guest.
 

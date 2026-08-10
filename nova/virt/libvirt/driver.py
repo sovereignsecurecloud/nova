@@ -2846,6 +2846,25 @@ class LibvirtDriver(driver.ComputeDriver):
                 'instance %s: %s', device_name, instance_uuid, str(ex))
             raise
 
+    def hotplug_cpu_memory(self, instance, new_vcpus, new_memory_mb):
+        """Hot-add vCPU and Memory to a running live guest.
+
+        :param instance: nova.objects.instance.Instance object
+        :param new_vcpus: int target vCPU count
+        :param new_memory_mb: int target memory size in MB
+        """
+        guest = self._host.get_guest(instance)
+
+        if new_vcpus and new_vcpus != instance.vcpus:
+            LOG.info("Hot-adding vCPUs for instance %s: %d -> %d",
+                     instance.uuid, instance.vcpus, new_vcpus, instance=instance)
+            guest.set_vcpus(new_vcpus, persistent=True, live=True)
+
+        if new_memory_mb and new_memory_mb != instance.memory_mb:
+            LOG.info("Hot-adding RAM for instance %s: %d MB -> %d MB",
+                     instance.uuid, instance.memory_mb, new_memory_mb, instance=instance)
+            guest.set_memory(new_memory_mb * units.Ki, persistent=True, live=True)
+
     def _get_guest_disk_device(self, guest, disk_dev, volume_uuid=None,
                                from_persistent_config=False):
         """Attempt to find the guest disk
@@ -7525,6 +7544,13 @@ class LibvirtDriver(driver.ComputeDriver):
         # We are using default unit for memory: KiB
         guest.memory = flavor.memory_mb * units.Ki
         guest.vcpus = flavor.vcpus
+
+        # Pre-allocate max bounds for live hotplug support
+        max_vcpus = max(flavor.vcpus, CONF.libvirt.default_max_vcpus)
+        max_mem_mb = max(flavor.memory_mb, CONF.libvirt.default_max_memory_mb)
+        guest.max_vcpus = max_vcpus
+        guest.max_memory_size = max_mem_mb * units.Ki
+        guest.max_memory_slots = 16
 
         guest_numa_config = self._get_guest_numa_config(
             instance.numa_topology, flavor, image_meta)
