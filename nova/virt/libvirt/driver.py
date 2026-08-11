@@ -2902,7 +2902,7 @@ class LibvirtDriver(driver.ComputeDriver):
                     dimm = vconfig.LibvirtConfigGuestMemoryDevice()
                     dimm.model = 'dimm'
                     dimm.size = diff_mb * units.Ki
-                    dimm.node = 0
+                    dimm.node = 0 if '<numa' in xml_desc else None
                     guest.attach_device(dimm, persistent=True, live=True)
                 else:
                     LOG.warning("Instance %s domain XML does not have pre-allocated maxMemory. "
