@@ -2894,10 +2894,10 @@ class LibvirtDriver(driver.ComputeDriver):
         if new_memory_mb:
             xml_desc = guest._domain.XMLDesc(0)
             xml_doc = etree.fromstring(xml_desc)
-            base_mem_nodes = xml_doc.findall('./memory')
-            base_mem_kb = int(base_mem_nodes[0].text) if base_mem_nodes else instance.memory_mb * units.Ki
-            dimm_nodes = xml_doc.findall('./devices/memory/target/size')
-            dimm_mem_kb = sum(int(node.text) for node in dimm_nodes)
+            base_mem_nodes = xml_doc.xpath("//memory[not(@model)]/text()")
+            base_mem_kb = int(base_mem_nodes[0]) if base_mem_nodes else instance.memory_mb * units.Ki
+            dimm_nodes = xml_doc.xpath("//memory[@model='dimm']/target/size/text()")
+            dimm_mem_kb = sum(int(t) for t in dimm_nodes)
 
             current_mem_mb = (base_mem_kb + dimm_mem_kb) // units.Ki
             diff_mb = new_memory_mb - current_mem_mb
