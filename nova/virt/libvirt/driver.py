@@ -2892,6 +2892,7 @@ class LibvirtDriver(driver.ComputeDriver):
             guest.set_vcpus(new_vcpus, persistent=True, live=True)
 
         if new_memory_mb:
+            xml_desc = guest._domain.XMLDesc(0)
             dom_info = guest._domain.info()
             current_mem_kb = dom_info[2]
             current_mem_mb = current_mem_kb // units.Ki
