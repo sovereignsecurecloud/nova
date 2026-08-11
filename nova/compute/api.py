@@ -4111,8 +4111,15 @@ class API:
         # a confirm resize is just a clean up of the migration objects and a
         # state change in compute.
         if migration is None:
-            migration = objects.Migration.get_by_instance_and_status(
-                elevated, instance.uuid, 'finished')
+            try:
+                migration = objects.Migration.get_by_instance_and_status(
+                    elevated, instance.uuid, 'finished')
+            except exception.MigrationNotFound:
+                if instance.vm_state == vm_states.ACTIVE:
+                    LOG.info("No finished migration record for active instance %s. Live hotplug resize already completed.",
+                             instance.uuid, instance=instance)
+                    return
+                raise
 
         # Check if the source compute service is up before modifying the
         # migration record because once we do we cannot come back through this
