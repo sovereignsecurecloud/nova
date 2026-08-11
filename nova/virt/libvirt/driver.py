@@ -2894,7 +2894,7 @@ class LibvirtDriver(driver.ComputeDriver):
         if new_memory_mb and new_memory_mb != instance.memory_mb:
             diff_mb = new_memory_mb - instance.memory_mb
             if diff_mb > 0:
-                xml_desc = guest.get_xml_desc()
+                xml_desc = guest._domain.XMLDesc(0)
                 if '<maxMemory' in xml_desc:
                     LOG.info("Hot-adding %d MB RAM DIMM for instance %s: %d MB -> %d MB",
                              diff_mb, instance.uuid, instance.memory_mb, new_memory_mb,
