@@ -2894,7 +2894,7 @@ class LibvirtDriver(driver.ComputeDriver):
         if new_memory_mb:
             xml_desc = guest._domain.XMLDesc(0)
             xml_doc = etree.fromstring(xml_desc)
-            base_mem_nodes = xml_doc.xpath("//memory[not(@model)]/text()")
+            base_mem_nodes = xml_doc.xpath("/domain/memory/text()")
             base_mem_kb = int(base_mem_nodes[0]) if base_mem_nodes else instance.memory_mb * units.Ki
             dimm_nodes = xml_doc.xpath("//memory[@model='dimm']/target/size/text()")
             dimm_mem_kb = sum(int(t) for t in dimm_nodes)
@@ -2911,6 +2911,7 @@ class LibvirtDriver(driver.ComputeDriver):
                     dimm.model = 'dimm'
                     dimm.size = diff_mb * units.Ki
                     dimm.node = 0 if '<numa' in xml_desc else None
+                    LOG.info("Attaching Memory DIMM XML for instance %s:\n%s", instance.uuid, dimm.to_xml(), instance=instance)
                     guest.attach_device(dimm, persistent=False, live=True)
                 else:
                     LOG.warning("Instance %s domain XML does not have pre-allocated maxMemory. "
