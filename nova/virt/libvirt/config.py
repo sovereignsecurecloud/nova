@@ -2754,6 +2754,33 @@ class LibvirtConfigGuestCPUTune(LibvirtConfigObject):
         return root
 
 
+class LibvirtConfigGuestMemoryDevice(LibvirtConfigGuestDevice):
+
+    def __init__(self, **kwargs):
+        super(LibvirtConfigGuestMemoryDevice, self).__init__(
+            root_name="memory", **kwargs)
+
+        self.model = "dimm"
+        self.size = 0  # in KiB
+        self.node = 0
+
+    def format_dom(self):
+        dev = super(LibvirtConfigGuestMemoryDevice, self).format_dom()
+        dev.set("model", self.model)
+
+        target = etree.Element("target")
+        size_node = self._text_node("size", self.size)
+        size_node.set("unit", "KiB")
+        target.append(size_node)
+
+        if self.node is not None:
+            node_elem = self._text_node("node", self.node)
+            target.append(node_elem)
+
+        dev.append(target)
+        return dev
+
+
 class LibvirtConfigGuestMemoryBacking(LibvirtConfigObject):
 
     def __init__(self, **kwargs):
@@ -3173,6 +3200,7 @@ class LibvirtConfigGuest(LibvirtConfigObject):
         if self.max_memory_size is not None:
             max_memory = self._text_node("maxMemory", self.max_memory_size)
             max_memory.set("slots", str(self.max_memory_slots))
+            max_memory.set("unit", "KiB")
             root.append(max_memory)
         if self.membacking is not None:
             root.append(self.membacking.format_dom())

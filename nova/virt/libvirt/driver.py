@@ -2892,16 +2892,22 @@ class LibvirtDriver(driver.ComputeDriver):
             guest.set_vcpus(new_vcpus, persistent=True, live=True)
 
         if new_memory_mb and new_memory_mb != instance.memory_mb:
-            LOG.info("Hot-adding RAM for instance %s: %d MB -> %d MB",
-                     instance.uuid, instance.memory_mb, new_memory_mb, instance=instance)
-            guest.set_memory(new_memory_mb * units.Ki, persistent=True, live=True)
-
-        try:
-            updated_xml = guest.get_xml_desc()
-            LOG.info("Updated Libvirt Domain XML after hotplug for instance %s:\n%s",
-                     instance.uuid, updated_xml, instance=instance)
-        except Exception:
-            pass
+            diff_mb = new_memory_mb - instance.memory_mb
+            if diff_mb > 0:
+                xml_desc = guest.get_xml_desc()
+                if '<maxMemory' in xml_desc:
+                    LOG.info("Hot-adding %d MB RAM DIMM for instance %s: %d MB -> %d MB",
+                             diff_mb, instance.uuid, instance.memory_mb, new_memory_mb,
+                             instance=instance)
+                    dimm = vconfig.LibvirtConfigGuestMemoryDevice()
+                    dimm.model = 'dimm'
+                    dimm.size = diff_mb * units.Ki
+                    dimm.node = 0
+                    guest.attach_device(dimm, persistent=True, live=True)
+                else:
+                    LOG.warning("Instance %s domain XML does not have pre-allocated maxMemory. "
+                                "Live RAM hot-add requires an instance hard reboot to load maxMemory XML headers.",
+                                instance.uuid, instance=instance)
 
     def _get_guest_disk_device(self, guest, disk_dev, volume_uuid=None,
                                from_persistent_config=False):
@@ -8254,8 +8260,8 @@ class LibvirtDriver(driver.ComputeDriver):
                                       old_guest)
         xml = conf.to_xml()
 
-        LOG.info('Generated Libvirt Domain XML for instance %s:\n%s',
-                 instance.uuid, xml, instance=instance)
+        LOG.debug('End _get_guest_xml xml=%(xml)s',
+                  {'xml': xml}, instance=instance)
         return xml
 
     def get_info(self, instance, use_cache=True):
