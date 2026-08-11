@@ -2891,19 +2891,28 @@ class LibvirtDriver(driver.ComputeDriver):
                      instance.uuid, instance.vcpus, new_vcpus, instance=instance)
             guest.set_vcpus(new_vcpus, persistent=True, live=True)
 
-        if new_memory_mb and new_memory_mb != instance.memory_mb:
-            diff_mb = new_memory_mb - instance.memory_mb
+        if new_memory_mb:
+            xml_desc = guest._domain.XMLDesc(0)
+            xml_doc = etree.fromstring(xml_desc)
+            base_mem_nodes = xml_doc.findall('./memory')
+            base_mem_kb = int(base_mem_nodes[0].text) if base_mem_nodes else instance.memory_mb * units.Ki
+            dimm_nodes = xml_doc.findall('./devices/memory/target/size')
+            dimm_mem_kb = sum(int(node.text) for node in dimm_nodes)
+
+            current_mem_mb = (base_mem_kb + dimm_mem_kb) // units.Ki
+            diff_mb = new_memory_mb - current_mem_mb
+
             if diff_mb > 0:
-                xml_desc = guest._domain.XMLDesc(0)
                 if '<maxMemory' in xml_desc:
                     LOG.info("Hot-adding %d MB RAM DIMM for instance %s: %d MB -> %d MB",
-                             diff_mb, instance.uuid, instance.memory_mb, new_memory_mb,
+                             diff_mb, instance.uuid, current_mem_mb, new_memory_mb,
                              instance=instance)
                     dimm = vconfig.LibvirtConfigGuestMemoryDevice()
                     dimm.model = 'dimm'
                     dimm.size = diff_mb * units.Ki
                     dimm.node = 0 if '<numa' in xml_desc else None
                     guest.attach_device(dimm, persistent=True, live=True)
+                    guest.set_memory(new_memory_mb * units.Ki, persistent=True, live=True)
                 else:
                     LOG.warning("Instance %s domain XML does not have pre-allocated maxMemory. "
                                 "Live RAM hot-add requires an instance hard reboot to load maxMemory XML headers.",
