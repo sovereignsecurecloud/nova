@@ -2911,8 +2911,8 @@ class LibvirtDriver(driver.ComputeDriver):
                     dimm.model = 'dimm'
                     dimm.size = diff_mb * units.Ki
                     dimm.node = 0 if '<numa' in xml_desc else None
-                    guest.attach_device(dimm, persistent=True, live=True)
-                    guest.set_memory(new_memory_mb * units.Ki, persistent=True, live=True)
+                    guest.attach_device(dimm, persistent=False, live=True)
+                    guest.set_memory(new_memory_mb * units.Ki, persistent=False, live=True)
                 else:
                     LOG.warning("Instance %s domain XML does not have pre-allocated maxMemory. "
                                 "Live RAM hot-add requires an instance hard reboot to load maxMemory XML headers.",
