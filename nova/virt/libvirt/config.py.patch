@@ -1,0 +1,29 @@
+--- a/nova/virt/libvirt/config.py
++++ b/nova/virt/libvirt/config.py
+@@ -2756,0 +2757,26 @@
++class LibvirtConfigGuestMemoryDevice(LibvirtConfigGuestDevice):
++
++    def __init__(self, **kwargs):
++        super(LibvirtConfigGuestMemoryDevice, self).__init__(
++            root_name="memory", **kwargs)
++
++        self.model = "dimm"
++        self.size = 0  # in KiB
++        self.node = 0
++
++    def format_dom(self):
++        dev = super(LibvirtConfigGuestMemoryDevice, self).format_dom()
++        dev.set("model", self.model)
++
++        target = etree.Element("target")
++        size_node = self._text_node("size", self.size)
++        size_node.set("unit", "KiB")
++        target.append(size_node)
++
++        if self.node is not None:
++            node_elem = self._text_node("node", self.node)
++            target.append(node_elem)
++
++        dev.append(target)
++        return dev
++

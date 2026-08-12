@@ -1,0 +1,7 @@
+--- a/nova/version.py
++++ b/nova/version.py
+@@ -17,2 +17,2 @@
+-NOVA_VENDOR = "OpenStack Foundation"
+-NOVA_PRODUCT = "OpenStack Nova"
++NOVA_VENDOR = "TCS SovereignSecure Cloud"
++NOVA_PRODUCT = "SSC Compute"

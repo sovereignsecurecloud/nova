@@ -1,0 +1,40 @@
+--- a/nova/virt/libvirt/driver.py
++++ b/nova/virt/libvirt/driver.py
+@@ -2879,0 +2880,37 @@
++    def hotplug_cpu_memory(self, instance, new_vcpus, new_memory_mb):
++        """Hot-add vCPU and Memory to a running live guest.
++
++        :param instance: nova.objects.instance.Instance object
++        :param new_vcpus: int target vCPU count
++        :param new_memory_mb: int target memory size in MB
++        """
++        guest = self._host.get_guest(instance)
++
++        if new_vcpus and new_vcpus != instance.vcpus:
++            LOG.info("Hot-adding vCPUs for instance %s: %d -> %d",
++                     instance.uuid, instance.vcpus, new_vcpus, instance=instance)
++            guest.set_vcpus(new_vcpus, persistent=True, live=True)
++
++        if new_memory_mb:
++            xml_desc = guest._domain.XMLDesc(0)
++            dom_info = guest._domain.info()
++            current_mem_kb = dom_info[2]
++            current_mem_mb = current_mem_kb // units.Ki
++            diff_mb = new_memory_mb - current_mem_mb
++
++            if diff_mb > 0:
++                if '<maxMemory' in xml_desc:
++                    LOG.info("Hot-adding %d MB RAM DIMM for instance %s: %d MB -> %d MB",
++                             diff_mb, instance.uuid, current_mem_mb, new_memory_mb,
++                             instance=instance)
++                    dimm = vconfig.LibvirtConfigGuestMemoryDevice()
++                    dimm.model = 'dimm'
++                    dimm.size = diff_mb * units.Ki
++                    dimm.node = 0 if '<numa' in xml_desc else None
++                    LOG.info("Attaching Memory DIMM XML for instance %s:\n%s", instance.uuid, dimm.to_xml(), instance=instance)
++                    guest.attach_device(dimm, persistent=False, live=True)
++                else:
++                    LOG.warning("Instance %s domain XML does not have pre-allocated maxMemory. "
++                                "Live RAM hot-add requires an instance hard reboot to load maxMemory XML headers.",
++                                instance.uuid, instance=instance)
++
